@@ -1,0 +1,91 @@
+document.addEventListener('DOMContentLoaded', function () {
+  const SCROLL_OFFSET = 100;
+  const main = document.querySelector('main#maincontent');
+  if (!main || document.querySelector('.anchor-sidebar')) return;
+
+  const allHeadings = Array.from(main.querySelectorAll('h1, h2, h3, h4, h5, h6')).filter(h => {
+    const isInCode = h.closest('pre, code, .highlight, .prism-code, .code-block, .code-toolbar');
+    const hasValidId = h.id && h.textContent.trim().length > 0;
+    const isVisible = h.offsetWidth > 0 && h.offsetHeight > 0;
+    return !isInCode && hasValidId && isVisible;
+  });
+
+  if (allHeadings.length < 2) return;
+
+  // Criação do menu
+  const menu = document.createElement('ul');
+  menu.className = 'anchor-menu';
+
+  allHeadings.forEach(h => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = `#${h.id}`;
+    a.textContent = h.textContent.trim();
+    a.className = `anchor-link ${h.tagName.toLowerCase()}`;
+    a.dataset.id = h.id;
+    li.appendChild(a);
+    menu.appendChild(li);
+  });
+
+  const sidebar = document.createElement('div');
+  sidebar.className = 'anchor-sidebar';
+  sidebar.appendChild(menu);
+
+  const container = document.createElement('div');
+  container.className = 'anchor-page-container';
+
+  const content = document.createElement('div');
+  content.className = 'anchor-main-content';
+
+  while (main.firstChild) {
+    content.appendChild(main.firstChild);
+  }
+
+  container.appendChild(content);
+  container.appendChild(sidebar);
+  main.appendChild(container);
+
+  // Scroll suave ao clicar
+  menu.addEventListener('click', function (e) {
+    const link = e.target.closest('.anchor-link');
+    if (!link) return;
+    e.preventDefault();
+    const target = document.getElementById(link.dataset.id);
+    if (!target) return;
+
+    const targetPosition = target.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET;
+    window.scrollTo({ top: targetPosition, behavior: 'smooth' });
+  });
+
+  // Atualiza o link ativo
+  function updateActiveLink(currentId) {
+    menu.querySelectorAll('.anchor-link').forEach(link => {
+      const isActive = link.dataset.id === currentId;
+      link.classList.toggle('active', isActive);
+    });
+  }
+
+  function setupActiveLinkSystem() {
+    let lastKnownId = '';
+
+    function findCurrentSection() {
+      const scrollPos = window.scrollY + SCROLL_OFFSET + 10;
+      for (let i = allHeadings.length - 1; i >= 0; i--) {
+        const heading = allHeadings[i];
+        if (heading.offsetTop <= scrollPos) {
+          if (lastKnownId !== heading.id) {
+            lastKnownId = heading.id;
+            updateActiveLink(lastKnownId);
+          }
+          break;
+        }
+      }
+    }
+
+    window.addEventListener('scroll', findCurrentSection, { passive: true });
+    window.addEventListener('resize', findCurrentSection);
+    setTimeout(findCurrentSection, 200);
+  }
+
+  setupActiveLinkSystem();
+});

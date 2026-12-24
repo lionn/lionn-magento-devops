@@ -1,0 +1,125 @@
+document.addEventListener('DOMContentLoaded', function() {
+  // 1. Configurações iniciais
+  const SCROLL_OFFSET = 100;
+  const menu = document.querySelector('.anchor-menu');
+  const sidebar = document.querySelector('.anchor-sidebar');
+  
+  if (!menu || !sidebar) {
+    console.error('Elementos do menu não encontrados');
+    return;
+  }
+
+  // 2. Coletar cabeçalhos de forma ULTRA confiável
+  const allHeadings = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+  const validHeadings = [];
+  
+  allHeadings.forEach(heading => {
+    // Verificação EXTRA de elementos dentro de blocos de código
+    const isInCodeBlock = heading.closest('pre, code, .highlight, .prism-code, .code-block, .code-toolbar');
+    
+    // Verificação de visibilidade e validade
+    const rect = heading.getBoundingClientRect();
+    const isVisible = rect.width > 0 && rect.height > 0;
+    const hasValidId = heading.id && heading.textContent.trim() !== '';
+    
+    if (!isInCodeBlock && isVisible && hasValidId) {
+      validHeadings.push(heading);
+    }
+  });
+
+  // Ordenar por posição na página
+  validHeadings.sort((a, b) => a.offsetTop - b.offsetTop);
+
+  // 3. Criar menu com rolagem garantida
+  function createMenu() {
+    menu.innerHTML = '';
+    
+    validHeadings.forEach(heading => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      
+      a.href = `#${heading.id}`;
+      a.textContent = heading.textContent.trim();
+      a.className = `anchor-link ${heading.tagName.toLowerCase()}`;
+      a.dataset.id = heading.id;
+      
+      li.appendChild(a);
+      menu.appendChild(li);
+    });
+
+    // Garantir que a rolagem esteja habilitada
+    menu.style.overflowY = 'auto';
+    menu.style.maxHeight = '70vh';
+  }
+
+  // 4. Scroll suave aprimorado
+  function setupSmoothScroll() {
+    menu.addEventListener('click', function(e) {
+      const link = e.target.closest('.anchor-link');
+      if (!link) return;
+      
+      e.preventDefault();
+      const target = document.getElementById(link.dataset.id);
+      if (!target) return;
+
+      const targetPosition = target.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET;
+      
+      window.scrollTo({
+        top: targetPosition,
+        behavior: 'smooth'
+      });
+    });
+  }
+
+  // 5. Sistema de link ativo INFALÍVEL
+  function setupActiveLinkSystem() {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            updateActiveLink(entry.target.id);
+          }
+        });
+      },
+      {
+        root: null,
+        rootMargin: '-50px 0px -50% 0px',
+        threshold: 0.01
+      }
+    );
+
+    validHeadings.forEach(heading => observer.observe(heading));
+  }
+
+  function updateActiveLink(activeId) {
+    menu.querySelectorAll('.anchor-link').forEach(link => {
+      const isActive = link.dataset.id === activeId;
+      link.classList.toggle('active', isActive);
+      
+      // Rolagem automática SUAVE no menu
+      if (isActive) {
+        const linkRect = link.getBoundingClientRect();
+        const menuRect = menu.getBoundingClientRect();
+        
+        if (linkRect.top < menuRect.top || linkRect.bottom > menuRect.bottom) {
+          const scrollPosition = link.offsetTop - menu.offsetTop - (menu.clientHeight / 3);
+          
+          menu.scrollTo({
+            top: scrollPosition,
+            behavior: 'smooth'
+          });
+        }
+      }
+    });
+  }
+
+  // 6. Inicialização
+  createMenu();
+  setupSmoothScroll();
+  setupActiveLinkSystem();
+
+  // 7. Garantir posicionamento na direita
+  sidebar.style.position = 'sticky';
+  sidebar.style.top = '20px';
+  sidebar.style.alignSelf = 'flex-start';
+});

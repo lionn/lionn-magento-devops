@@ -1,0 +1,153 @@
+document.addEventListener('DOMContentLoaded', function() {
+  // 1. Configurações iniciais
+  const SCROLL_OFFSET = 100;
+  const menu = document.querySelector('.anchor-menu');
+  const sidebar = document.querySelector('.anchor-sidebar');
+  
+  if (!menu || !sidebar) {
+    console.error('Elementos do menu não encontrados');
+    return;
+  }
+
+  // 2. Coletar TODOS os cabeçalhos válidos (incluindo em divs complexas)
+  const headings = Array.from(document.querySelectorAll('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]'))
+    .filter(heading => {
+      // Verificação EXTRA de visibilidade
+      const rect = heading.getBoundingClientRect();
+      const isVisible = rect.width > 0 && rect.height > 0 && 
+                       !!(heading.offsetWidth || heading.offsetHeight || heading.getClientRects().length);
+      
+      // Não está dentro de NENHUM tipo de bloco de código
+      const notInCode = !heading.closest('pre, code, .highlight, .code-block, .prism-code');
+      
+      return isVisible && notInCode && heading.id && heading.textContent.trim() !== '';
+    })
+    .sort((a, b) => a.offsetTop - b.offsetTop);
+
+  // 3. Criar itens do menu de forma ROBUSTA
+  function createMenuItems() {
+    menu.innerHTML = '';
+    headings.forEach(heading => {
+      try {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = `#${heading.id}`;
+        a.textContent = heading.textContent.trim();
+        a.className = `anchor-link ${heading.tagName.toLowerCase()}`;
+        a.dataset.id = heading.id;
+        li.appendChild(a);
+        menu.appendChild(li);
+      } catch (e) {
+        console.error('Erro ao criar item do menu:', e);
+      }
+    });
+  }
+
+  // 4. Scroll suave SUPER confiável
+  function setupSmoothScroll() {
+    menu.addEventListener('click', function(e) {
+      const link = e.target.closest('.anchor-link');
+      if (!link) return;
+      
+      e.preventDefault();
+      const target = document.getElementById(link.dataset.id);
+      if (!target) return;
+
+      const targetPosition = target.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET;
+      
+      // Animação de scroll suave manual (garantida)
+      const startPosition = window.scrollY;
+      const distance = targetPosition - startPosition;
+      const duration = Math.min(Math.max(Math.abs(distance) / 2, 300), 800);
+      let startTime = null;
+
+      function animateScroll(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = easeInOutQuad(progress);
+        
+        window.scrollTo(0, startPosition + distance * ease);
+        
+        if (progress < 1) {
+          requestAnimationFrame(animateScroll);
+        }
+      }
+      
+      function easeInOutQuad(t) {
+        return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+      }
+      
+      requestAnimationFrame(animateScroll);
+    });
+  }
+
+  // 5. Sistema de link ativo INFALÍVEL
+  function setupActiveLinkSystem() {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const activeId = entry.target.id;
+            updateActiveMenu(activeId);
+          }
+        });
+      },
+      {
+        root: null,
+        rootMargin: `-${SCROLL_OFFSET}px 0px -${window.innerHeight - SCROLL_OFFSET - 100}px 0px`,
+        threshold: 0.01
+      }
+    );
+
+    headings.forEach(heading => observer.observe(heading));
+  }
+
+  function updateActiveMenu(activeId) {
+    menu.querySelectorAll('.anchor-link').forEach(link => {
+      const isActive = link.dataset.id === activeId;
+      link.classList.toggle('active', isActive);
+      
+      // Scroll automático no menu (ultra suave)
+      if (isActive) {
+        const linkRect = link.getBoundingClientRect();
+        const menuRect = menu.getBoundingClientRect();
+        
+        if (linkRect.top < menuRect.top || linkRect.bottom > menuRect.bottom) {
+          const scrollPos = link.offsetTop - menu.offsetTop - (menu.clientHeight / 3);
+          smoothScrollTo(menu, scrollPos, 300);
+        }
+      }
+    });
+  }
+
+  function smoothScrollTo(element, to, duration) {
+    const start = element.scrollTop;
+    const change = to - start;
+    let currentTime = 0;
+    const increment = 20;
+
+    function animateScroll() {
+      currentTime += increment;
+      const val = easeInOutQuad(currentTime, start, change, duration);
+      element.scrollTop = val;
+      if (currentTime < duration) {
+        setTimeout(animateScroll, increment);
+      }
+    }
+    
+    function easeInOutQuad(t, b, c, d) {
+      t /= d/2;
+      if (t < 1) return c/2*t*t + b;
+      t--;
+      return -c/2 * (t*(t-2) - 1) + b;
+    }
+    
+    animateScroll();
+  }
+
+  // 6. Inicialização
+  createMenuItems();
+  setupSmoothScroll();
+  setupActiveLinkSystem();
+});

@@ -1,0 +1,56 @@
+<div class="ltheme-product-carousel" data-mage-init='{"lthemeSlickSlider": {}}'>
+    <?php if ($title = $block->getTitle()): ?>
+    <h2 class="ltheme-carousel-title" id="ltheme-carousel-<?= $block->getWidgetId() ?>-label">
+        <?= $block->escapeHtml($title) ?>
+    </h2>
+    <?php endif ?>
+    
+    <div class="ltheme-carousel-container"
+         role="region"
+         aria-labelledby="ltheme-carousel-<?= $block->getWidgetId() ?>-label"
+         aria-roledescription="carousel">
+         
+        <ol class="ltheme-product-items"
+            data-role="product-list"
+            aria-live="polite">
+            
+            <?php $iterator = 1; ?>
+            <?php foreach ($block->getItems() as $_item): ?>
+            <li class="ltheme-product-item"
+                role="none presentation"
+                aria-label="<?= $block->escapeHtmlAttr(__('Product %1 of %2', $iterator++, count($block->getItems()))) ?>">
+                <div class="product-item-info">
+                    <a href="<?= $block->escapeUrl($block->getProductUrl($_item)) ?>"
+                       class="product-item-photo"
+                       tabindex="-1">
+                        <?= $block->getImage($_item, 'category_page_grid')->toHtml() ?>
+                    </a>
+                    <div class="product-item-details">
+                        <h3 class="product-item-name">
+                            <a href="<?= $block->escapeUrl($block->getProductUrl($_item)) ?>"
+                               class="product-item-link"
+                               tabindex="-1">
+                                <?= $block->escapeHtml($_item->getName()) ?>
+                            </a>
+                        </h3>
+                        <?= /* @noEscape */ $block->getProductPriceHtml($_item, $block->getData('type')) ?>
+                    </div>
+                </div>
+            </li>
+            <?php endforeach ?>
+        </ol>
+        
+        <div class="ltheme-carousel-actions">
+            <button type="button"
+                    class="ltheme-carousel-prev"
+                    aria-label="<?= $block->escapeHtmlAttr(__('Previous products')) ?>">
+                <span><?= $block->escapeHtml(__('Previous')) ?></span>
+            </button>
+            <button type="button"
+                    class="ltheme-carousel-next"
+                    aria-label="<?= $block->escapeHtmlAttr(__('Next products')) ?>">
+                <span><?= $block->escapeHtml(__('Next')) ?></span>
+            </button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,43 @@
+document.addEventListener('DOMContentLoaded', function () {
+  const main = document.querySelector('main#maincontent');
+  if (!main || document.querySelector('.anchor-sidebar')) return;
+
+  const headings = Array.from(main.querySelectorAll('h2[id], h3[id]')).filter(h => {
+    return h.id && h.textContent.trim().length > 0;
+  });
+
+  if (headings.length < 2) return;
+
+  // Cria o menu com a estrutura esperada
+  const menu = document.createElement('div');
+  menu.className = 'anchor-sidebar';
+
+  const ul = document.createElement('ul');
+  ul.className = 'anchor-menu';
+
+  headings.forEach(h => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = `#${h.id}`;
+    a.textContent = h.textContent.trim();
+    a.setAttribute('tabindex', '-1');
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+
+  menu.appendChild(ul);
+
+  // Cria contêiner para o conteúdo e o menu lado a lado
+  const container = document.createElement('div');
+  container.className = 'anchor-page-container';
+
+  const content = document.createElement('div');
+  content.className = 'anchor-main-content';
+  while (main.firstChild) {
+    content.appendChild(main.firstChild);
+  }
+
+  container.appendChild(content);
+  container.appendChild(menu);
+  main.appendChild(container);
+});

@@ -1,0 +1,41 @@
+document.addEventListener("DOMContentLoaded", function () {
+  const headings = document.querySelectorAll("h1[id], h2[id], h3[id]");
+  if (headings.length === 0) return;
+
+  const menuContainer = document.createElement("nav");
+  menuContainer.className = "anchor-menu-container";
+
+  const menuList = document.createElement("ul");
+  menuList.className = "anchor-menu";
+
+  headings.forEach(heading => {
+    const link = document.createElement("a");
+    link.href = `#${heading.id}`;
+    link.textContent = heading.textContent;
+
+    const listItem = document.createElement("li");
+    listItem.appendChild(link);
+    menuList.appendChild(listItem);
+  });
+
+  menuContainer.appendChild(menuList);
+  document.body.appendChild(menuContainer);
+
+  // Ativa destaque no link conforme rolagem
+  window.addEventListener("scroll", () => {
+    let currentId = "";
+    headings.forEach(section => {
+      const rect = section.getBoundingClientRect();
+      if (rect.top >= 0 && rect.top < window.innerHeight / 2) {
+        currentId = section.id;
+      }
+    });
+
+    document.querySelectorAll(".anchor-menu a").forEach(link => {
+      link.classList.remove("active");
+      if (link.getAttribute("href") === `#${currentId}`) {
+        link.classList.add("active");
+      }
+    });
+  });
+});

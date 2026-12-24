@@ -1,0 +1,54 @@
+document.addEventListener('DOMContentLoaded', function () {
+  const offset = 100;
+  const menu = document.querySelector('.anchor-menu');
+  const headings = Array.from(document.querySelectorAll('.anchor-main-content h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]'))
+    .filter(el => !el.closest('pre, code'));
+
+  // Preenche o menu
+  menu.innerHTML = '';
+  headings.forEach(heading => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '#' + heading.id;
+    a.textContent = heading.textContent;
+    li.appendChild(a);
+    menu.appendChild(li);
+  });
+
+  // Scroll suave
+  menu.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') {
+      e.preventDefault();
+      const target = document.getElementById(e.target.getAttribute('href').substring(1));
+      if (target) {
+        window.scrollTo({
+          top: target.offsetTop - offset,
+          behavior: 'smooth'
+        });
+      }
+    }
+  });
+
+  // Marcar item ativo com base no scroll
+  function updateActiveLink() {
+    let scrollPosition = window.scrollY;
+    let currentId = null;
+
+    for (const heading of headings) {
+      const top = heading.offsetTop - offset - 1;
+      if (scrollPosition >= top) {
+        currentId = heading.id;
+      }
+    }
+
+    menu.querySelectorAll('a').forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === '#' + currentId) {
+        link.classList.add('active');
+      }
+    });
+  }
+
+  updateActiveLink();
+  window.addEventListener('scroll', updateActiveLink);
+});

@@ -1,0 +1,152 @@
+define([
+    'jquery',
+    'domReady!'
+], function($) {
+    'use strict';
+
+    return {
+        init: function(config, element) {
+            this.setupLayout(); // Primeiro configura o layout
+            this.createNavigation();
+            this.setupEvents();
+            this.ensureMenuScroll();
+        },
+
+        setupLayout: function() {
+            // Garante que o container principal tenha o layout correto
+            $('.anchor-page-container').css({
+                'display': 'flex',
+                'flex-wrap': 'nowrap',
+                'justify-content': 'space-between',
+                'position': 'relative'
+            });
+            
+            // Garante que o conteúdo principal ocupe o espaço disponível
+            $('.anchor-main-content').css({
+                'flex': '1',
+                'min-width': '0',
+                'max-width': 'calc(100% - 300px)' // 280px + 20px de margem
+            });
+            
+            // Estilização fixa para a sidebar
+            $('.anchor-sidebar').css({
+                'width': '280px',
+                'position': 'sticky',
+                'top': '100px',
+                'align-self': 'flex-start',
+                'margin-left': '20px'
+            });
+        },
+
+        createNavigation: function() {
+            var $headings = $('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]').filter(function() {
+                return !$(this).closest('pre, code, .highlight, .prism-code, .code-block').length;
+            });
+            
+            var $menu = $('.anchor-menu', element);
+            $menu.empty();
+            
+            $headings.each(function() {
+                var $heading = $(this);
+                if ($heading.attr('id') && $heading.text().trim() !== '') {
+                    $menu.append(
+                        '<li><a href="#' + $heading.attr('id') + '" data-id="' + $heading.attr('id') + '">' + 
+                        $heading.text().trim() + '</a></li>'
+                    );
+                    
+                    $heading.css('scroll-margin-top', '100px');
+                }
+            });
+        },
+
+        setupEvents: function() {
+            var self = this;
+            
+            $(document).on('click', '.anchor-menu a', function(e) {
+                e.preventDefault();
+                var targetId = $(this).data('id');
+                var target = $('#' + targetId);
+                
+                if (target.length) {
+                    $('html, body').stop().animate({
+                        scrollTop: target.offset().top - 80
+                    }, {
+                        duration: 500,
+                        complete: function() {
+                            self.highlightCurrent();
+                        }
+                    });
+                }
+            });
+
+            var scrollTimeout;
+            $(window).on('scroll', function() {
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(function() {
+                    self.highlightCurrent();
+                }, 50);
+            });
+        },
+
+        highlightCurrent: function() {
+            var scrollPos = $(window).scrollTop() + 90;
+            var currentId = null;
+            var smallestDistance = Infinity;
+            
+            $('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]').each(function() {
+                var $heading = $(this);
+                var headingTop = $heading.offset().top;
+                var distance = Math.abs(scrollPos - headingTop);
+                
+                if (scrollPos >= headingTop) {
+                    currentId = $heading.attr('id');
+                }
+            });
+            
+            if (currentId) {
+                $('.anchor-menu a').removeClass('active');
+                var $activeLink = $('.anchor-menu a[data-id="' + currentId + '"]');
+                $activeLink.addClass('active');
+                this.scrollToActiveLink($activeLink);
+            }
+        },
+        
+        scrollToActiveLink: function($link) {
+            var menu = $('.anchor-menu', element)[0];
+            var link = $link[0];
+            
+            if (menu && link) {
+                var menuRect = menu.getBoundingClientRect();
+                var linkRect = link.getBoundingClientRect();
+                
+                if (linkRect.top < menuRect.top || linkRect.bottom > menuRect.bottom) {
+                    $(menu).stop().animate({
+                        scrollTop: $(menu).scrollTop() + (linkRect.top - menuRect.top) - (menu.clientHeight / 3)
+                    }, 200);
+                }
+            }
+        },
+        
+        ensureMenuScroll: function() {
+            var $menu = $('.anchor-menu', element);
+            $menu.css({
+                'max-height': 'calc(100vh - 150px)',
+                'overflow-y': 'auto',
+                'scroll-behavior': 'smooth'
+            });
+            
+            $('<style>').text(`
+                .anchor-menu::-webkit-scrollbar {
+                    width: 6px;
+                }
+                .anchor-menu::-webkit-scrollbar-track {
+                    background: #fff0e6;
+                }
+                .anchor-menu::-webkit-scrollbar-thumb {
+                    background: #ffa94d;
+                    border-radius: 3px;
+                }
+            `).appendTo('head');
+        }
+    };
+});

@@ -1,0 +1,157 @@
+define([
+    'jquery',
+    'domReady!'
+], function($) {
+    'use strict';
+
+    return {
+        init: function(config, element) {
+            this.element = $(element); // salva o contexto para outras funções
+            this.setupLayout();
+            this.createNavigation();
+            this.setupEvents();
+            this.ensureMenuScroll();
+        },
+
+        setupLayout: function() {
+            $('.anchor-page-container').css({
+                'display': 'flex',
+                'flex-wrap': 'nowrap',
+                'justify-content': 'space-between',
+                'position': 'relative'
+            });
+
+            $('.anchor-main-content').css({
+                'flex': '1',
+                'min-width': '0',
+                'max-width': 'calc(100% - 300px)'
+            });
+
+            $('.anchor-sidebar').css({
+                'width': '280px',
+                'position': 'sticky',
+                'top': '100px',
+                'align-self': 'flex-start',
+                'margin-left': '20px'
+            });
+        },
+
+        createNavigation: function() {
+            var self = this;
+            var $menu = $('.anchor-menu', self.element);
+            $menu.empty();
+
+            var $headings = $('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]').filter(function() {
+                var $el = $(this);
+                return (
+                    $el.text().trim() !== '' &&
+                    !$el.closest('pre, code, .highlight, .prism-code, .code-block, .code-toolbar').length
+                );
+            });
+
+            $headings.each(function() {
+                var $heading = $(this);
+                var id = $heading.attr('id');
+                if (id) {
+                    $menu.append(
+                        '<li><a href="#' + id + '" data-id="' + id + '">' +
+                        $heading.text().trim() + '</a></li>'
+                    );
+                    $heading.css('scroll-margin-top', '120px');
+                }
+            });
+
+            self.headings = $headings; // guarda para highlight
+        },
+
+        setupEvents: function() {
+            var self = this;
+
+            $(document).on('click', '.anchor-menu a', function(e) {
+                e.preventDefault();
+                var targetId = $(this).data('id');
+                var $target = $('#' + targetId);
+
+                if ($target.length) {
+                    $('html, body').stop().animate({
+                        scrollTop: $target.offset().top - 90
+                    }, 400, function() {
+                        self.highlightCurrent();
+                    });
+                }
+            });
+
+            var scrollTimeout;
+            $(window).on('scroll', function() {
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(function() {
+                    self.highlightCurrent();
+                }, 60);
+            });
+        },
+
+        highlightCurrent: function() {
+            var self = this;
+            var scrollTop = $(window).scrollTop();
+            var currentId = null;
+
+            self.headings.each(function() {
+                var $heading = $(this);
+                var top = $heading.offset().top;
+
+                if (scrollTop + 100 >= top) {
+                    currentId = $heading.attr('id');
+                }
+            });
+
+            if (currentId) {
+                $('.anchor-menu a', self.element).removeClass('active');
+                var $link = $('.anchor-menu a[data-id="' + currentId + '"]', self.element);
+                $link.addClass('active');
+                self.scrollToActiveLink($link);
+            }
+        },
+
+        scrollToActiveLink: function($link) {
+            var self = this;
+            var menu = $('.anchor-menu', self.element)[0];
+            var link = $link[0];
+
+            if (!menu || !link) return;
+
+            var menuTop = menu.getBoundingClientRect().top;
+            var menuBottom = menuTop + menu.clientHeight;
+            var linkRect = link.getBoundingClientRect();
+
+            if (linkRect.top < menuTop || linkRect.bottom > menuBottom) {
+                $(menu).stop().animate({
+                    scrollTop: $(menu).scrollTop() + (linkRect.top - menuTop) - (menu.clientHeight / 3)
+                }, 200);
+            }
+        },
+
+        ensureMenuScroll: function() {
+            var $menu = $('.anchor-menu', this.element);
+            $menu.css({
+                'max-height': 'calc(100vh - 150px)',
+                'overflow-y': 'auto',
+                'scroll-behavior': 'smooth'
+            });
+
+            if (!$('style#anchor-scrollbar').length) {
+                $('<style id="anchor-scrollbar">').text(`
+                    .anchor-menu::-webkit-scrollbar {
+                        width: 6px;
+                    }
+                    .anchor-menu::-webkit-scrollbar-track {
+                        background: #fff0e6;
+                    }
+                    .anchor-menu::-webkit-scrollbar-thumb {
+                        background: #ffa94d;
+                        border-radius: 3px;
+                    }
+                `).appendTo('head');
+            }
+        }
+    };
+});

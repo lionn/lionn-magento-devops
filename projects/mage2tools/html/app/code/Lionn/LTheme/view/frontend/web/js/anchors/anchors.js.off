@@ -1,0 +1,36 @@
+define('Lionn_LTheme/js/anchors', ['jquery'], function ($) {
+    'use strict';
+
+    return function (config, element) {
+        var offset = 110; // altura real do menu fixo + margem de segurança conforme tema atual Lionn Theme (ajustar se necessario)
+        var $headings = $('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]');
+        var $menu = $('.anchor-menu', element);
+
+        function createNavigation() {
+            $headings.each(function () {
+                var $heading = $(this);
+                $menu.append(
+                    '<li><a href="#' + $heading.attr('id') + '">' +
+                    $heading.text() + '</a></li>'
+                );
+            });
+        }
+
+        function bindScrollWithOffset() {
+            $menu.on('click', 'a', function (e) {
+                e.preventDefault();
+
+                var targetId = $(this).attr('href').substring(1);
+                var $target = $('#' + targetId);
+
+                if ($target.length) {
+                    var targetPosition = $target.offset().top - offset;
+                    $('html, body').animate({ scrollTop: targetPosition }, 400);
+                }
+            });
+        }
+
+        createNavigation();
+        bindScrollWithOffset();
+    };
+});
